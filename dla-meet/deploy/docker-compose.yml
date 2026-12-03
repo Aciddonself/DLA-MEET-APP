@@ -1,0 +1,120 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: dla_meet
+    ports: ["5432:5432"]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dla_meet"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports: ["6379:6379"]
+    volumes: ["redis_data:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-minioadmin}
+    ports: ["9000:9000", "9001:9001"]
+    volumes: ["minio_data:/data"]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "mc alias set local http://minio:9000 $${S3_ACCESS_KEY_ID:-minioadmin} $${S3_SECRET_ACCESS_KEY:-minioadmin};
+      mc mb --ignore-existing local/dla-meet;
+      mc anonymous set download local/dla-meet/materials || true; exit 0"
+
+  livekit:
+    image: livekit/livekit-server:v1.8.3
+    restart: unless-stopped
+    command: --config /etc/livekit.yaml
+    ports: ["7880:7880", "7881:7881", "7882:7882/udp"]
+    volumes: ["./livekit.yaml:/etc/livekit.yaml:ro"]
+    depends_on: [redis]
+
+  coturn:
+    image: coturn/coturn:4.6.2
+    restart: unless-stopped
+    network_mode: host
+    command: ["-c", "/etc/coturn/turnserver.conf"]
+    volumes: ["./turnserver.conf:/etc/coturn/turnserver.conf:ro"]
+    ports: ["3478:3478", "3478:3478/udp", "5349:5349", "49152-49200:49152-49200/udp"]
+
+  control-api:
+    build:
+      context: ..
+      dockerfile: services/control-api/Dockerfile
+    restart: unless-stopped
+    ports: ["4000:4000"]
+    environment:
+      PORT: 4000
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/dla_meet
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-secret}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: dla-meet
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-minioadmin}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-minioadmin}
+      LIVEKIT_URL: ws://livekit:7880
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-devkey}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-devsecret-change-me}
+      SFU_WEBHOOK_SECRET: ${SFU_WEBHOOK_SECRET:-change-me-webhook-secret}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  egress:
+    image: livekit/egress:latest
+    restart: unless-stopped
+    environment:
+      EGRESS_REDIS_HOST: redis
+      EGRESS_REDIS_PORT: 6379
+      EGRESS_API_KEY: ${LIVEKIT_API_KEY:-devkey}
+      EGRESS_API_SECRET: ${LIVEKIT_API_SECRET:-devsecret-change-me}
+      EGRESS_WS_URL: ws://livekit:7880
+      EGRESS_S3_BUCKET: dla-meet
+      EGRESS_S3_ENDPOINT: http://minio:9000
+      EGRESS_S3_ACCESS_KEY: ${S3_ACCESS_KEY_ID:-minioadmin}
+      EGRESS_S3_SECRET: ${S3_SECRET_ACCESS_KEY:-minioadmin}
+      EGRESS_S3_REGION: us-east-1
+    depends_on: [livekit, redis, minio]
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:

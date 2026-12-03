@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+
+# Keep local credentials out of source control while retaining the template.
+.env*
+!.env.example

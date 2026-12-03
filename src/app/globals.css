@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@font-face { font-family: "DM Sans"; src: url("/fonts/dm-sans-regular.ttf") format("truetype"); font-weight: 400 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "DM Sans"; src: url("/fonts/dm-sans-semibold.ttf") format("truetype"); font-weight: 600 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "Manrope"; src: url("/fonts/manrope-regular.ttf") format("truetype"); font-weight: 400 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Manrope"; src: url("/fonts/manrope-bold.ttf") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Manrope"; src: url("/fonts/manrope-extrabold.ttf") format("truetype"); font-weight: 800; font-style: normal; font-display: swap; }
+
+:root {
+  --paper: #f6f5ef;
+  --paper-2: #efeee7;
+  --ink: #191b18;
+  --muted: #6d7068;
+  --line: #ddded5;
+  --lime: #c8f36a;
+  --violet: #8266ed;
+  --coral: #ff9d7a;
+  --green: #76d99a;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 100px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: "DM Sans", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+::selection { background: var(--lime); color: var(--ink); }
+h1, h2, h3, h4, .display { font-family: "Manrope", "Helvetica Neue", Arial, sans-serif; }
+:focus-visible { outline: 3px solid var(--violet); outline-offset: 4px; }
+
+.paper-grid {
+  background-image: radial-gradient(rgba(25,27,24,.13) .8px, transparent .8px);
+  background-size: 18px 18px;
+}
+.glass { background: rgba(246,245,239,.78); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); }
+.spotlight-card { position: relative; isolation: isolate; overflow: hidden; }
+.spotlight-card::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .35s ease; background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(200,243,106,.18), transparent 62%); pointer-events: none; }
+.spotlight-card:hover::before { opacity: 1; }
+.text-balance { text-wrap: balance; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+.cursor-dot, .cursor-ring { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 9999; border-radius: 50%; mix-blend-mode: difference; opacity: 0; }
+.cursor-dot { width: 6px; height: 6px; background: white; margin: -3px 0 0 -3px; }
+.cursor-ring { width: 34px; height: 34px; border: 1px solid white; margin: -17px 0 0 -17px; transition: width .2s, height .2s, margin .2s, background .2s; }
+.cursor-ring.is-active, .cursor-ring[data-active="true"] { width: 52px; height: 52px; margin: -26px 0 0 -26px; background: rgba(255,255,255,.12); }
+.cursor-ring.is-hidden { opacity: 0 !important; }
+@media (pointer: coarse) { .cursor-dot, .cursor-ring { display: none; } }
+
+.reveal-line { overflow: hidden; }
+.marquee-track { animation: marquee 32s linear infinite; }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes pulse-soft { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+.live-dot { animation: pulse-soft 2s ease-in-out infinite; }
+@keyframes float { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-8px) rotate(1deg); } }
+.float-card { animation: float 6s ease-in-out infinite; }
+
+.meeting-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+.meeting-scroll::-webkit-scrollbar-thumb { background: #3b3e38; border-radius: 10px; }
+.meeting-scroll::-webkit-scrollbar-track { background: transparent; }
+
+.section-kicker { font-size: 10px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; color: #7a806f; }
+.feature-icon { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 12px; border: 1px solid rgba(25,27,24,.1); background: rgba(255,255,255,.55); }
+.docs-section { margin-top: 64px; scroll-margin-top: 100px; }
+.docs-number { font-family: "DM Sans", sans-serif; font-size: 10px; font-weight: 800; letter-spacing: .12em; color: #8fa963; }
+.docs-section h2 { margin-top: 8px; font-size: 30px; font-weight: 800; letter-spacing: -.045em; }
+.docs-section h3 { margin-top: 24px; font-size: 14px; font-weight: 700; }
+.docs-section > p { margin-top: 14px; font-size: 14px; line-height: 1.8; color: #70746a; }
+.docs-section p code { border-radius: 5px; background: #efeee7; padding: 2px 5px; font-size: 11px; color: #6249ac; }
+.docs-steps { margin-top: 24px; overflow: hidden; border: 1px solid rgba(25,27,24,.1); border-radius: 18px; background: white; }
+.docs-steps > div { display: flex; gap: 16px; padding: 18px; border-bottom: 1px solid rgba(25,27,24,.08); }
+.docs-steps > div:last-child { border: 0; }
+.docs-steps > div > span { display: grid; width: 26px; height: 26px; flex-shrink: 0; place-items: center; border-radius: 8px; background: #c8f36a; font-size: 10px; font-weight: 800; }
+.docs-steps h3 { margin-top: 2px; font-size: 12px; }
+.docs-steps p { margin-top: 4px; font-size: 11px; line-height: 1.6; color: #8a8d83; }
+.docs-callout { display: flex; gap: 12px; margin-top: 20px; border: 1px solid #dce8c4; border-radius: 14px; background: #f0f6e4; padding: 16px; color: #687c48; }
+.docs-callout svg { flex-shrink: 0; margin-top: 2px; }
+.docs-callout p { font-size: 11px; line-height: 1.7; }
+
+html[data-motion="reduced"] { scroll-behavior: auto; }
+html[data-motion="reduced"] *, html[data-motion="reduced"] *::before, html[data-motion="reduced"] *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+html[data-motion="reduced"] .cursor-ring, html[data-motion="reduced"] .cursor-dot { display: none; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .marquee-track, .float-card, .live-dot { animation: none; } }

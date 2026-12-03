@@ -1,0 +1,14 @@
+{
+  "name": "@dla-meet/sdk",
+  "version": "0.1.0",
+  "description": "Link-free, embeddable DLA-Meet room and motion primitives",
+  "type": "module",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": { "build": "tsup src/index.ts --format esm --dts --external react --external framer-motion", "dev": "tsup src/index.ts --format esm --dts --watch" },
+  "peerDependencies": { "react": ">=18", "framer-motion": ">=11" },
+  "devDependencies": { "tsup": "^8.3.0", "typescript": "^5.7.0" },
+  "license": "MIT"
+}
