@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX study_materials_storage_key_unique ON public.study_materials(storage_key);

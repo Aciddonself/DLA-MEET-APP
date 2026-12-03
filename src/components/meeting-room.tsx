@@ -161,8 +161,34 @@ export function MeetingRoom({ onClose, embedded = false }: { onClose?: () => voi
   };
   const upload = async (file?: File) => {
     if (!file || roomId === "demo") { if (file) notify("Join the room connection before uploading"); return; }
-    const form = new FormData(); form.append("file", file); form.append("uploadedBy", "maya");
-    try { if (!roomToken) throw new Error("Room authorization is not ready"); const response = await fetch(`/api/rooms/${roomId}/materials`, { method: "POST", headers: { Authorization: `Bearer ${roomToken}` }, body: form }); const data = await response.json(); if (!response.ok) throw new Error(data.error); setMaterials((prev) => [data.material, ...prev]); setActiveMaterial(data.material); setTab("materials"); notify(`${file.name} shared with the room`); window.dispatchEvent(new CustomEvent("dla:material-uploaded", { detail: data.material })); if (window.parent !== window) window.parent.postMessage({ type: "dla:material-uploaded", detail: data.material }, "*"); } catch (error) { notify(error instanceof Error ? error.message : "Upload failed"); }
+    try {
+      if (!roomToken) throw new Error("Room authorization is not ready");
+      const auth = { Authorization: `Bearer ${roomToken}` };
+      const presignResponse = await fetch(`/api/rooms/${roomId}/materials/presign`, {
+        method: "POST", headers: { ...auth, "Content-Type": "application/json" },
+        body: JSON.stringify({ file_name: file.name, mime_type: file.type, file_size_bytes: file.size }),
+      });
+      const upload = await presignResponse.json();
+      if (!presignResponse.ok) throw new Error(upload.error || "Could not prepare the upload");
+      let response: Response;
+      if (upload.mode === "s3") {
+        response = await fetch(upload.upload_url, { method: upload.method, headers: upload.headers, body: file });
+        if (!response.ok) throw new Error("The object storage upload failed");
+        response = await fetch(`/api/rooms/${roomId}/materials`, {
+          method: "POST", headers: { ...auth, "Content-Type": "application/json" },
+          body: JSON.stringify({ storage_key: upload.storage_key, upload_token: upload.upload_token, file_name: file.name.slice(0, 180), mime_type: upload.headers["Content-Type"], file_size_bytes: file.size }),
+        });
+      } else {
+        const form = new FormData(); form.append("file", file);
+        response = await fetch(upload.upload_url, { method: upload.method, headers: auth, body: form });
+      }
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "The material could not be saved");
+      setMaterials((prev) => [data.material, ...prev]); setActiveMaterial(data.material); setTab("materials");
+      notify(`${file.name} shared with the room`);
+      window.dispatchEvent(new CustomEvent("dla:material-uploaded", { detail: data.material }));
+      if (window.parent !== window) window.parent.postMessage({ type: "dla:material-uploaded", detail: data.material }, "*");
+    } catch (error) { notify(error instanceof Error ? error.message : "Upload failed"); }
   };
   const leave = async () => {
     if (roomId !== "demo" && roomToken) await fetch(`/api/rooms/${roomId}/leave`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${roomToken}` }, body: JSON.stringify({ screenShareSeconds: screenSeconds }) }).catch(() => {});

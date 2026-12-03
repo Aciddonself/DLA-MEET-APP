@@ -35,7 +35,7 @@ export const studyMaterials = pgTable("study_materials", {
   storageKey: text("storage_key").notNull(),
   isPinned: boolean("is_pinned").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [index("materials_room_idx").on(table.roomId), index("study_materials_org_idx").on(table.orgId)]).enableRLS();
+}, (table) => [uniqueIndex("study_materials_storage_key_unique").on(table.storageKey), index("materials_room_idx").on(table.roomId), index("study_materials_org_idx").on(table.orgId)]).enableRLS();
 
 export const participantSessions = pgTable("participant_sessions", {
   id: uuid("id").primaryKey().defaultRandom(),
