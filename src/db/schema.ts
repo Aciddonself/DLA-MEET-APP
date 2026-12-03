@@ -35,7 +35,7 @@ export const studyMaterials = pgTable("study_materials", {
   storageKey: text("storage_key").notNull(),
   isPinned: boolean("is_pinned").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [index("materials_room_idx").on(table.roomId)]).enableRLS();
+}, (table) => [index("materials_room_idx").on(table.roomId), index("study_materials_org_idx").on(table.orgId)]).enableRLS();
 
 export const participantSessions = pgTable("participant_sessions", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -51,13 +51,13 @@ export const participantSessions = pgTable("participant_sessions", {
 
 export const usageEvents = pgTable("usage_events", {
   id: uuid("id").primaryKey().defaultRandom(),
-  orgId: uuid("org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
-  roomId: uuid("room_id").references(() => rooms.id, { onDelete: "set null" }),
+  orgId: uuid("org_id").notNull().references(() => organizations.id),
+  roomId: uuid("room_id").references(() => rooms.id),
   metricType: text("metric_type").notNull(),
   quantity: real("quantity").notNull(),
   recordedAt: timestamp("recorded_at", { withTimezone: true }).notNull().defaultNow(),
   billed: boolean("billed").notNull().default(false),
-}, (table) => [index("usage_org_date_idx").on(table.orgId, table.recordedAt)]).enableRLS();
+}, (table) => [index("usage_org_date_idx").on(table.orgId, table.recordedAt), index("usage_events_room_idx").on(table.roomId)]).enableRLS();
 
 export const chatMessages = pgTable("chat_messages", {
   id: uuid("id").primaryKey().defaultRandom(),

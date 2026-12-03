@@ -1,20 +1,25 @@
 import { db } from "@/db";
 import { organizations, rooms, studyMaterials, participantSessions, usageEvents, chatMessages } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { DEMO_API_KEY, DEMO_ORG_SLUG, DEMO_ROOM_CONTEXT, DEMO_MESSAGES_FALLBACK } from "@/lib/seed-constants";
-import { hashApiKey } from "@/lib/auth";
+import { DEMO_ORG_SLUG, DEMO_ROOM_CONTEXT, DEMO_MESSAGES_FALLBACK } from "@/lib/seed-constants";
+import { getDemoApiKey, hashApiKey } from "@/lib/auth";
 
 let seedPromise: Promise<void> | null = null;
 
 async function seed() {
+  const demoApiKey = getDemoApiKey();
+  if (!demoApiKey) return;
   const existing = await db.select({ id: organizations.id }).from(organizations).where(eq(organizations.slug, DEMO_ORG_SLUG)).limit(1);
-  if (existing.length) return;
+  if (existing.length) {
+    if (process.env.DLA_DEMO_API_KEY) await db.update(organizations).set({ apiKeyHash: hashApiKey(demoApiKey) }).where(eq(organizations.slug, DEMO_ORG_SLUG));
+    return;
+  }
 
   const [org] = await db.insert(organizations).values({
     name: "Northstar Academy",
     slug: DEMO_ORG_SLUG,
     planTier: "campus",
-    apiKeyHash: hashApiKey(DEMO_API_KEY),
+    apiKeyHash: hashApiKey(demoApiKey),
     webhookUrl: process.env.DLA_WEBHOOK_URL || null,
   }).returning();
 

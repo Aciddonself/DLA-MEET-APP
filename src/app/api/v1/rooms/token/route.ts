@@ -15,6 +15,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const apiKey = request.headers.get("x-api-key") || body.api_key;
     if (!apiKey) return NextResponse.json({ error: "x-api-key is required" }, { status: 401 });
+    if (process.env.NODE_ENV === "production" && apiKey === DEMO_API_KEY) return NextResponse.json({ error: "Demo API keys are disabled in production" }, { status: 401 });
 
     const [org] = await db.select().from(organizations).where(eq(organizations.apiKeyHash, hashApiKey(apiKey))).limit(1);
     if (!org) return NextResponse.json({ error: "Invalid organization API key" }, { status: 401 });

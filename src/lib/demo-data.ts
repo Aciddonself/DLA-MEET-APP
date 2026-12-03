@@ -1,4 +1,3 @@
-export const DEMO_API_KEY = "dla_demo_org_key_change_me";
 export const DEMO_ORG_SLUG = "northstar-academy";
 export const DEMO_ROOM_CONTEXT = "cs101-week3-lab";
 

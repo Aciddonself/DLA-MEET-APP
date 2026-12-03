@@ -11,7 +11,7 @@ const W = 1000, H = 600;
 function toBase64(bytes: Uint8Array) { let binary = ""; bytes.forEach((b) => { binary += String.fromCharCode(b); }); return btoa(binary); }
 function fromBase64(value: string) { const binary = atob(value); return Uint8Array.from(binary, (c) => c.charCodeAt(0)); }
 
-export function Whiteboard({ roomId }: { roomId: string }) {
+export function Whiteboard({ roomId, roomToken }: { roomId: string; roomToken: string | null }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const docRef = useRef<Y.Doc | null>(null);
   const mapRef = useRef<Y.Map<Stroke> | null>(null);
@@ -29,7 +29,7 @@ export function Whiteboard({ roomId }: { roomId: string }) {
     setSaved(false);
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(async () => {
-      try { await fetch(`/api/rooms/${roomId}/whiteboard`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state: toBase64(Y.encodeStateAsUpdate(docRef.current!)) }) }); setSaved(true); } catch { setSaved(false); }
+      try { await fetch(`/api/rooms/${roomId}/whiteboard`, { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${roomToken}` }, body: JSON.stringify({ state: toBase64(Y.encodeStateAsUpdate(docRef.current!)) }) }); setSaved(true); } catch { setSaved(false); }
     }, 450);
   }, [roomId]);
 
@@ -40,10 +40,10 @@ export function Whiteboard({ roomId }: { roomId: string }) {
       const channel = new BroadcastChannel(`dla-whiteboard-${roomId}`); channelRef.current = channel;
       channel.onmessage = (event) => { if (event.data?.type === "cursor") setCursors((prev) => ({ ...prev, [event.data.id]: event.data.point })); };
     }
-    fetch(`/api/rooms/${roomId}/whiteboard`).then((r) => r.json()).then((data) => { if (data.state) { Y.applyUpdate(doc, fromBase64(data.state)); setVersion((v) => v + 1); } }).catch(() => {});
-    const poll = setInterval(() => { fetch(`/api/rooms/${roomId}/whiteboard`).then((r) => r.json()).then((data) => { if (data.state) Y.applyUpdate(doc, fromBase64(data.state)); }).catch(() => {}); }, 4000);
+    fetch(`/api/rooms/${roomId}/whiteboard`, { headers: { Authorization: `Bearer ${roomToken}` } }).then((r) => r.json()).then((data) => { if (data.state) { Y.applyUpdate(doc, fromBase64(data.state)); setVersion((v) => v + 1); } }).catch(() => {});
+    const poll = setInterval(() => { fetch(`/api/rooms/${roomId}/whiteboard`, { headers: { Authorization: `Bearer ${roomToken}` } }).then((r) => r.json()).then((data) => { if (data.state) Y.applyUpdate(doc, fromBase64(data.state)); }).catch(() => {}); }, 4000);
     return () => { clearInterval(poll); if (saveTimer.current) clearTimeout(saveTimer.current); channelRef.current?.close(); doc.destroy(); };
-  }, [roomId, persist]);
+  }, [roomId, roomToken, persist]);
 
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas || !mapRef.current) return;
