@@ -7,7 +7,7 @@ Open-source embeddable video meetings and study collaboration for schools, organ
 - `src/` — runnable Next.js application, product UI, and server-side control endpoints.
 - `services/control-api/` — Fastify API for organization integrations, room tokens, presence, materials, webhooks, and metering.
 - `packages/embed-sdk/` — `@dla-meet/sdk` Web Component and React wrapper.
-- `apps/web-demo/` — host-app integration notes and demo boundary.
+- `apps/web-demo/` — runnable Node host app demonstrating an LMS-style inline room embed.
 - `supabase/migrations/` — versioned PostgreSQL schema applied to Supabase and local PostgreSQL.
 - `deploy/` — Docker Compose, LiveKit, and MinIO CORS configuration.
 
@@ -34,6 +34,8 @@ Docker is required for the self-hosted stack. Set `COTURN_EXTERNAL_IP`, `TURN_UR
 4. Listen for `dla:participant-joined`, `dla:material-uploaded`, and `dla:session-ended`.
 
 Organization API keys belong on the host backend. Never include them in browser code. Production demo room creation is disabled unless explicitly enabled and configured with a server-side demo key.
+
+To try the sample LMS host locally, start `npm run dev` in the repository root and `npm --prefix apps/web-demo run dev` in a second terminal, then open [http://localhost:4173](http://localhost:4173).
 
 ## Supabase
 

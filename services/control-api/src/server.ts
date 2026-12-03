@@ -24,7 +24,11 @@ await app.register(cors, { origin: process.env.CORS_ORIGIN?.split(",") || true }
 await app.register(multipart, { limits: { fileSize: 50 * 1024 * 1024 } });
 await app.register(rateLimit, { max: 120, timeWindow: "1 minute", redis });
 
-const jwtSecret = new TextEncoder().encode(process.env.JWT_SECRET || "change-me");
+const jwtSecretValue = process.env.JWT_SECRET;
+if (process.env.NODE_ENV === "production" && (!jwtSecretValue || jwtSecretValue.length < 32 || jwtSecretValue === "replace-with-a-long-random-secret")) {
+  throw new Error("JWT_SECRET must be set to a strong random value of at least 32 characters in production");
+}
+const jwtSecret = new TextEncoder().encode(jwtSecretValue || "dla-meet-local-development-secret-change-in-production");
 const s3Options = { region: process.env.S3_REGION || "us-east-1", forcePathStyle: true, credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID || "minioadmin", secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || "minioadmin" } };
 const s3 = new S3Client({ ...s3Options, endpoint: process.env.S3_ENDPOINT || "http://localhost:9000" });
 const s3Public = new S3Client({ ...s3Options, endpoint: process.env.S3_PUBLIC_ENDPOINT || process.env.S3_ENDPOINT || "http://localhost:9000" });
@@ -89,7 +93,7 @@ app.post("/v1/rooms/token", async (request, reply) => {
     livekitToken = await new SignJWT({ video: { roomJoin: true, room: room.id, canPublish: role !== "viewer", canSubscribe: true, canPublishData: true } })
       .setProtectedHeader({ alg: "HS256" }).setSubject(identity.externalUserId).setIssuedAt().setExpirationTime("1h").sign(new TextEncoder().encode(process.env.LIVEKIT_API_SECRET));
   }
-  return { room_id: room.id, join_token: joinToken, livekit_url: process.env.LIVEKIT_URL || null, livekit_token: livekitToken, expires_in: 3600 };
+  return { room_id: room.id, external_context_id: room.externalContextId, user: { id: identity.externalUserId, name: identity.displayName, role }, join_token: joinToken, livekit_url: process.env.LIVEKIT_URL || null, livekit_token: livekitToken, expires_in: 3600 };
 });
 
 app.post("/v1/rooms/join", async (request, reply) => {

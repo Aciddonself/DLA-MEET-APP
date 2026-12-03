@@ -25,6 +25,9 @@ Supabase project: oarafpswkomrtueolwgc (eu-west-1)
 - Added ephemeral TURN REST credentials to room token/join responses and wired the returned ICE servers into the LiveKit client.
 - Applied the supplied DLA logo as the app mark and Next.js favicon.
 - Secured Fastify room chat, materials, whiteboard, presence, download, and leave routes with room-scoped JWT verification; viewers are read-only and writes derive identity from signed claims. Material completion verifies uploaded S3 object size/type, and join validates both room and organization claims.
+- Added a runnable Node.js LMS host demo under `apps/web-demo/`; its backend requests a short-lived room token and the page mounts the Web Component in place. Host events flow back as DOM CustomEvents.
+- Hardened SDK message handling to require the configured iframe origin, made the SDK `leave()` command end the room session, and use the signed user name in embedded chat and participant details.
+- Made signed SFU metering reject invalid/non-positive quantities and cross-organization room IDs. Participant-minute leave billing now uses server timing and ignores client-claimed screen-share seconds; screen-share/recording usage must arrive through the signed server webhook.
 - Verified root `npm run typecheck`, root production `npm run build`, and a TypeScript syntax parse of the Fastify API. The service-specific dependency install did not complete in this environment, so a full Fastify typecheck remains outstanding.
 
 ## Current state
@@ -42,6 +45,8 @@ Supabase project: oarafpswkomrtueolwgc (eu-west-1)
 
 - Docker is not installed in this environment, so the Compose stack, LiveKit/TURN networking, and MinIO end-to-end flow have not been started or validated.
 - The root web app typecheck and production build pass. The control API's own TypeScript dependency install stalled; only its source syntax was parsed, not a full typecheck.
+- The standalone host demo page returned HTTP 200 from its local Node server and its browser script parsed. End-to-end token issuance and a LiveKit call still need the DLA-Meet app, database, Redis, and LiveKit running together.
+- The Next.js Supabase public settings are passed as Docker build args so the admin Auth client is configured in a production image. Fastify production startup now rejects a missing or placeholder JWT secret.
 - Admin sign-in is owner-only via Supabase Auth. See `ADMIN-SETUP.md`; set `OWNER_EMAIL` and Supabase values in `.env.local`, create/invite that exact user in Supabase Auth, then sign in at `/admin/login`.
 - The active checkout available in this session is `C:\Users\emmanuel denis\Documents\ChatGPT\DLA-MEET-APP`. `C:\Users\emmanuel denis\Documents\ChatGPT\DLA-Meet` is restored as a directory junction to that checkout. The Git/VS checkout at `G:\ACID'S_PROJECTS\DLA-MEET-APP` is kept in sync for local pushing.
 
