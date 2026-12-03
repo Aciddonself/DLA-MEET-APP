@@ -3,10 +3,10 @@ export const DEMO_ORG_SLUG = "northstar-academy";
 export const DEMO_ROOM_CONTEXT = "cs101-week3-lab";
 
 export const participants = [
-  { id: "maya", name: "Maya Chen", role: "Host", image: "/images/maya.jpg", muted: false, hand: false, color: "#d8c7ff", speaking: true },
-  { id: "noah", name: "Noah Williams", role: "Student", image: "/images/noah.jpg", muted: true, hand: true, color: "#ffd7b5", speaking: false },
-  { id: "amara", name: "Amara Okafor", role: "Student", image: "/images/amara.jpg", muted: true, hand: false, color: "#bfe7d0", speaking: false },
-  { id: "ethan", name: "Ethan Park", role: "Student", image: "/images/ethan.jpg", muted: false, hand: false, color: "#c5dcff", speaking: false },
+  { id: "maya", name: "Maya Chen", role: "Host", image: "/images/maya.svg", muted: false, hand: false, color: "#d8c7ff", speaking: true },
+  { id: "noah", name: "Noah Williams", role: "Student", image: "/images/noah.svg", muted: true, hand: true, color: "#ffd7b5", speaking: false },
+  { id: "amara", name: "Amara Okafor", role: "Student", image: "/images/amara.svg", muted: true, hand: false, color: "#bfe7d0", speaking: false },
+  { id: "ethan", name: "Ethan Park", role: "Student", image: "/images/ethan.svg", muted: false, hand: false, color: "#c5dcff", speaking: false },
 ];
 
 export const demoMaterials = [
