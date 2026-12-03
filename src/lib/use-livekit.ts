@@ -3,7 +3,7 @@
 import { Room, RoomEvent, Track, type RemoteParticipant } from "livekit-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export function useLiveKit({ url, token, onActiveSpeakers }: { url?: string | null; token?: string | null; onActiveSpeakers?: (ids: string[]) => void }) {
+export function useLiveKit({ url, token, iceServers, onActiveSpeakers }: { url?: string | null; token?: string | null; iceServers?: RTCIceServer[]; onActiveSpeakers?: (ids: string[]) => void }) {
   const roomRef = useRef<Room | null>(null);
   const callback = useRef(onActiveSpeakers);
   useEffect(() => { callback.current = onActiveSpeakers; }, [onActiveSpeakers]);
@@ -25,9 +25,9 @@ export function useLiveKit({ url, token, onActiveSpeakers }: { url?: string | nu
     room.on(RoomEvent.TrackUnmuted, refresh);
     room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => callback.current?.(speakers.map((p) => p.identity)));
     room.on(RoomEvent.Disconnected, () => setState("idle"));
-    room.connect(url, token).then(() => { if (!cancelled) { setState("connected"); refresh(); } }).catch((error) => { console.error("LiveKit connection failed", error); if (!cancelled) setState("error"); });
+    room.connect(url, token, iceServers?.length ? { rtcConfig: { iceServers } } : undefined).then(() => { if (!cancelled) { setState("connected"); refresh(); } }).catch((error) => { console.error("LiveKit connection failed", error); if (!cancelled) setState("error"); });
     return () => { cancelled = true; cancelAnimationFrame(connectingFrame); room.disconnect(); roomRef.current = null; };
-  }, [url, token]);
+  }, [url, token, iceServers]);
 
   const publishTrack = useCallback(async (track: MediaStreamTrack, source?: Track.Source) => {
     const room = roomRef.current; if (!room || room.state !== "connected") return;

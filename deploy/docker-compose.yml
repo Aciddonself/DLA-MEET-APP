@@ -1,0 +1,212 @@
+name: dla-meet
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dla-meet-local-password}
+      POSTGRES_DB: dla_meet
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../supabase/migrations/20261203163649_initial_dla_meet_schema.sql:/docker-entrypoint-initdb.d/001_initial_schema.sql:ro
+      - ../supabase/migrations/20261203163801_secure_usage_ledger.sql:/docker-entrypoint-initdb.d/002_secure_usage_ledger.sql:ro
+      - ../supabase/migrations/20261203165947_unique_material_storage_keys.sql:/docker-entrypoint-initdb.d/003_material_storage_keys.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dla_meet"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-dla-meet-local-minio-password}
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio_data:/data
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      - minio
+    entrypoint: ["/bin/sh", "-c"]
+    command: >
+      until mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/dev/null 2>&1; do sleep 2; done;
+      mc mb --ignore-existing local/dla-meet;
+      mc cors set local/dla-meet /etc/minio/cors.json;
+      echo "MinIO bucket and CORS policy are ready."
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-dla-meet-local-minio-password}
+    volumes:
+      - ./minio-cors.json:/etc/minio/cors.json:ro
+    restart: "no"
+
+  redis-init:
+    image: redis:7-alpine
+    depends_on:
+      redis:
+        condition: service_healthy
+    entrypoint: ["sh", "-c", "redis-cli -h redis ping"]
+    restart: "no"
+
+  livekit:
+    image: livekit/livekit-server:v1.8.3
+    restart: unless-stopped
+    command: ["--config", "/etc/livekit.yaml"]
+    ports:
+      - "7880:7880/tcp"
+      - "7881:7881/tcp"
+      - "7882:7882/udp"
+      - "50000-50050:50000-50050/udp"
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  coturn:
+    image: coturn/coturn:4.6.2
+    restart: unless-stopped
+    command:
+      - "-n"
+      - "--listening-port=3478"
+      - "--min-port=49152"
+      - "--max-port=49200"
+      - "--realm=dla-meet.local"
+      - "--fingerprint"
+      - "--use-auth-secret"
+      - "--static-auth-secret=${TURN_SECRET:-replace-with-a-long-random-turn-secret}"
+      - "--external-ip=${COTURN_EXTERNAL_IP:-127.0.0.1}"
+      - "--log-file=stdout"
+      - "--no-cli"
+    ports:
+      - "3478:3478/tcp"
+      - "3478:3478/udp"
+      - "49152-49200:49152-49200/udp"
+
+  control-api:
+    build:
+      context: ../services/control-api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: 4000
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-dla-meet-local-password}@postgres:5432/dla_meet
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-replace-with-a-long-random-secret}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      S3_ENDPOINT: http://minio:9000
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
+      S3_BUCKET: dla-meet
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-minioadmin}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-dla-meet-local-minio-password}
+      LIVEKIT_URL: ${LIVEKIT_PUBLIC_URL:-ws://localhost:7880}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-devkey}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-devsecret-change-me}
+      SFU_WEBHOOK_SECRET: ${SFU_WEBHOOK_SECRET:-replace-with-a-long-random-webhook-secret}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 15
+
+  web:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}
+      OWNER_EMAIL: ${OWNER_EMAIL:-}
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-dla-meet-local-password}@postgres:5432/dla_meet
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-replace-with-a-long-random-secret}
+      DLA_DEMO_API_KEY: ${DLA_DEMO_API_KEY:-replace-with-a-long-random-server-only-key}
+      DLA_PUBLIC_DEMO_ENABLED: ${DLA_PUBLIC_DEMO_ENABLED:-false}
+      S3_ENDPOINT: http://minio:9000
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
+      S3_BUCKET: dla-meet
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-minioadmin}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-dla-meet-local-minio-password}
+      LIVEKIT_URL: ${LIVEKIT_PUBLIC_URL:-ws://localhost:7880}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-devkey}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-devsecret-change-me}
+      TURN_SECRET: ${TURN_SECRET:-replace-with-a-long-random-turn-secret}
+      TURN_URLS: ${TURN_URLS:-turn:localhost:3478?transport=udp,turn:localhost:3478?transport=tcp}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      livekit:
+        condition: service_started
+      coturn:
+        condition: service_started
+
+  egress:
+    image: livekit/egress:v1.8.3
+    profiles: ["recording"]
+    restart: unless-stopped
+    environment:
+      EGRESS_REDIS_HOST: redis
+      EGRESS_REDIS_PORT: 6379
+      EGRESS_API_KEY: ${LIVEKIT_API_KEY:-devkey}
+      EGRESS_API_SECRET: ${LIVEKIT_API_SECRET:-devsecret-change-me}
+      EGRESS_WS_URL: ws://livekit:7880
+      EGRESS_S3_BUCKET: dla-meet
+      EGRESS_S3_ENDPOINT: http://minio:9000
+      EGRESS_S3_ACCESS_KEY: ${S3_ACCESS_KEY_ID:-minioadmin}
+      EGRESS_S3_SECRET: ${S3_SECRET_ACCESS_KEY:-dla-meet-local-minio-password}
+      EGRESS_S3_REGION: us-east-1
+    depends_on:
+      livekit:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:

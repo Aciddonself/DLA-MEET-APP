@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { hashApiKey, signJwt, jwtSecret } from "@/lib/auth";
 import { ensureDemoData } from "@/lib/seed";
 import { DEMO_API_KEY } from "@/lib/seed-constants";
+import { turnIceServers } from "@/lib/turn";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
         video: { roomJoin: true, room: room.id, canPublish: role !== "viewer", canSubscribe: true, canPublishData: true },
       }, process.env.LIVEKIT_API_SECRET, 3600);
     }
-    return NextResponse.json({ room_id: room.id, external_context_id: externalContextId, join_token: joinToken, livekit_url: process.env.LIVEKIT_URL || null, livekit_token: livekitToken, expires_in: 3600 });
+    return NextResponse.json({ room_id: room.id, external_context_id: externalContextId, join_token: joinToken, livekit_url: process.env.LIVEKIT_URL || null, livekit_token: livekitToken, ice_servers: turnIceServers(externalUserId), expires_in: 3600 });
   } catch (error) {
     console.error("Token mint failed", error);
     return NextResponse.json({ error: "Could not create room token" }, { status: 500 });

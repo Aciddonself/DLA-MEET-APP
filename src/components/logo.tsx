@@ -1,9 +1,8 @@
+import Image from "next/image";
+
 export function Logo({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
   return <span className="inline-flex items-center gap-2.5">
-    <span className="relative grid size-8 place-items-center overflow-hidden rounded-[10px] bg-[#191b18]">
-      <span className="absolute -left-1 top-1.5 size-4 rounded-full border-[3px] border-[#c8f36a]" />
-      <span className="absolute -right-1 bottom-1.5 size-4 rounded-full border-[3px] border-[#c8f36a]" />
-    </span>
-    {!compact && <span className={`display text-[19px] font-extrabold tracking-[-.055em] ${light ? "text-white" : "text-[#191b18]"}`}>DLA<span className="align-top text-[10px] font-semibold tracking-normal">®</span></span>}
+    <Image src="/brand/dla-meet-mark.webp" alt="" width={36} height={36} priority className="size-8 rounded-[10px] object-cover" />
+    {!compact && <span className={`display text-[19px] font-extrabold tracking-[-.055em] ${light ? "text-white" : "text-[#191b18]"}`}>DLA<span className="align-top text-[10px] font-semibold tracking-normal">®</span><span className={`ml-1 text-[11px] font-semibold tracking-[-.02em] ${light ? "text-white/70" : "text-[#6b6e65]"}`}>Meet</span></span>}
   </span>;
 }

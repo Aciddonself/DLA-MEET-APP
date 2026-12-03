@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { rooms, participantSessions } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { jwtSecret, signJwt, verifyJwt } from "@/lib/auth";
+import { turnIceServers } from "@/lib/turn";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -19,5 +20,5 @@ export async function POST(request: Request) {
   if (process.env.LIVEKIT_API_KEY && process.env.LIVEKIT_API_SECRET) {
     livekitToken = signJwt({ iss: process.env.LIVEKIT_API_KEY, sub: String(payload.sub), name: String(payload.name || "Guest"), video: { roomJoin: true, room: room.id, canPublish: payload.role !== "viewer", canSubscribe: true, canPublishData: true } }, process.env.LIVEKIT_API_SECRET, 3600);
   }
-  return NextResponse.json({ room_id: room.id, external_context_id: room.externalContextId, user: { id: payload.sub, name: payload.name, role: payload.role }, livekit_url: process.env.LIVEKIT_URL || null, livekit_token: livekitToken });
+  return NextResponse.json({ room_id: room.id, external_context_id: room.externalContextId, user: { id: payload.sub, name: payload.name, role: payload.role }, livekit_url: process.env.LIVEKIT_URL || null, livekit_token: livekitToken, ice_servers: turnIceServers(String(payload.sub)) });
 }

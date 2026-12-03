@@ -21,6 +21,11 @@ Supabase project: oarafpswkomrtueolwgc (eu-west-1)
 - Added SigV4-compatible S3/MinIO presigned PUT and GET URLs, signed upload completion claims, server-side HEAD verification, protected deletes, MIME/size checks, and local-disk fallback.
 - Added and applied a unique study-material storage-key index; verified it in Supabase.
 - TypeScript check passed after the S3 implementation. Docker is not installed in this environment, so MinIO upload/CORS integration still needs an end-to-end run.
+- Restructured the Docker/monorepo scaffold into root `apps/`, `services/`, `packages/`, and `deploy/` paths; added a Next standalone Dockerfile and Compose services for PostgreSQL, Redis, MinIO, LiveKit, coturn, the Fastify control API, the web app, and optional LiveKit egress.
+- Added ephemeral TURN REST credentials to room token/join responses and wired the returned ICE servers into the LiveKit client.
+- Applied the supplied DLA logo as the app mark and Next.js favicon.
+- Secured Fastify room chat, materials, whiteboard, presence, download, and leave routes with room-scoped JWT verification; viewers are read-only and writes derive identity from signed claims. Material completion verifies uploaded S3 object size/type, and join validates both room and organization claims.
+- Verified root `npm run typecheck`, root production `npm run build`, and a TypeScript syntax parse of the Fastify API. The service-specific dependency install did not complete in this environment, so a full Fastify typecheck remains outstanding.
 
 ## Current state
 
@@ -32,6 +37,13 @@ Supabase project: oarafpswkomrtueolwgc (eu-west-1)
 - The Supabase database URL in .env.example contains YOUR_DATABASE_PASSWORD; replace it locally with the database password from Supabase before connecting the app. Never commit .env or a real password.
 - Commit e4c272d records the env/Drizzle config, Supabase migrations, room authorization, protected demo token flow, and authenticated UI calls. The local origin/main reference now points to that commit.
 - Do not push until the user explicitly gives the go-ahead. Check remote status again first because origin/main moved to e4c272d without a push from this agent.
+
+## Current validation limits
+
+- Docker is not installed in this environment, so the Compose stack, LiveKit/TURN networking, and MinIO end-to-end flow have not been started or validated.
+- The root web app typecheck and production build pass. The control API's own TypeScript dependency install stalled; only its source syntax was parsed, not a full typecheck.
+- Admin sign-in is owner-only via Supabase Auth. See `ADMIN-SETUP.md`; set `OWNER_EMAIL` and Supabase values in `.env.local`, create/invite that exact user in Supabase Auth, then sign in at `/admin/login`.
+- The active checkout available in this session is `C:\Users\emmanuel denis\Documents\ChatGPT\DLA-MEET-APP`. `C:\Users\emmanuel denis\Documents\ChatGPT\DLA-Meet` is restored as a directory junction to that checkout. The Git/VS checkout at `G:\ACID'S_PROJECTS\DLA-MEET-APP` is kept in sync for local pushing.
 
 ## Next engineering steps
 

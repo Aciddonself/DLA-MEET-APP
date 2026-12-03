@@ -47,7 +47,7 @@ export function MeetingRoom({ onClose, embedded = false }: { onClose?: () => voi
   const [screenSeconds, setScreenSeconds] = useState(312);
   const [chatSearch, setChatSearch] = useState("");
   const [unread, setUnread] = useState(2);
-  const [mediaConfig, setMediaConfig] = useState<{ url: string | null; token: string | null }>({ url: null, token: null });
+  const [mediaConfig, setMediaConfig] = useState<{ url: string | null; token: string | null; iceServers: RTCIceServer[] }>({ url: null, token: null, iceServers: [] });
   const localVideo = useRef<HTMLVideoElement>(null);
   const localStream = useRef<MediaStream | null>(null);
   const shareStream = useRef<MediaStream | null>(null);
@@ -73,7 +73,7 @@ export function MeetingRoom({ onClose, embedded = false }: { onClose?: () => voi
         if (!data.room_id) return;
         setRoomId(data.room_id); setConnected(true);
         if (data.join_token) setRoomToken(data.join_token);
-        if (data.livekit_url && data.livekit_token) setMediaConfig({ url: data.livekit_url, token: data.livekit_token });
+        if (data.livekit_url && data.livekit_token) setMediaConfig({ url: data.livekit_url, token: data.livekit_token, iceServers: data.ice_servers || [] });
         const detail = { roomId: data.room_id, externalUserId: "maya", displayName: "Maya Chen", role: "host" };
         window.dispatchEvent(new CustomEvent("dla:participant-joined", { detail }));
         if (window.parent !== window) window.parent.postMessage({ type: "dla:participant-joined", detail }, "*");
